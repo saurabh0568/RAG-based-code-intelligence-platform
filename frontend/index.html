@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Code Intelligence</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="8 6 3 12 8 18"></polyline>
+            <polyline points="16 6 21 12 16 18"></polyline>
+            <line x1="13.5" y1="5" x2="10.5" y2="19"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">RAG Code Intelligence</span>
+          <span class="brand-sub">repo &rarr; retrieve &rarr; fix</span>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- repo input -->
+        <div class="panel">
+          <label class="label" for="repoUrl">GitHub repository</label>
+          <div class="repo-form">
+            <input id="repoUrl" class="input" type="text" spellcheck="false"
+                   placeholder="https://github.com/user/repo" />
+            <button id="indexBtn" class="btn-red">
+              <span class="btn-label">Index</span>
+            </button>
+          </div>
+          <div id="indexStatus" class="index-status hidden">
+            <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+            <div class="index-status-text">
+              <span id="indexStatusMsg">Starting...</span>
+              <span id="indexStatusPct" class="mono">0%</span>
+            </div>
+          </div>
+          <p class="hint">Clone &rarr; AST chunk &rarr; git history &rarr; embed &rarr; store in DB.</p>
+        </div>
+
+        <!-- repo info -->
+        <div id="repoPanel" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="label">Repository</span>
+              <button id="resetBtn" class="icon-btn" title="Clear repository">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              </button>
+            </div>
+            <div id="repoCard" class="repo-card"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="label">Commit history</span>
+              <span id="commitCount" class="count"></span>
+            </div>
+            <div id="commitList" class="commit-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="label">Indexed chunks</span>
+              <span id="chunkCount" class="count"></span>
+            </div>
+            <div id="chunkList" class="chunk-list"></div>
+          </div>
+        </div>
+
+        <div id="emptySidebar" class="empty-sidebar">
+          <p>No repository indexed yet.</p>
+          <p class="hint">Paste a GitHub URL above. The repo is cloned, parsed into function-level chunks, its git history is mined, and everything is embedded and stored in the database.</p>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="provider-row">
+          <span class="provider" id="geminiProvider"><span class="dot"></span>Gemini</span>
+          <span class="provider" id="groqProvider"><span class="dot"></span>Groq</span>
+        </div>
+        <div class="embed-row" id="embedInfo">embedding: loading...</div>
+      </div>
+    </aside>
+
+    <!-- ===================== CHAT ===================== -->
+    <main class="chat">
+      <header class="chat-header">
+        <button id="menuBtn" class="icon-btn menu-btn" title="Toggle sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="chat-title">
+          <span id="chatRepoName">RAG Code Intelligence</span>
+          <span id="chatRepoMeta" class="chat-sub">Paste a traceback to find the failing code and get a fix</span>
+        </div>
+        <div class="chat-actions">
+          <span id="treeSitterBadge" class="pill hidden"></span>
+        </div>
+      </header>
+
+      <div id="messages" class="messages">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="8 6 3 12 8 18"></polyline>
+              <polyline points="16 6 21 12 16 18"></polyline>
+              <line x1="13.5" y1="5" x2="10.5" y2="19"></line>
+            </svg>
+          </div>
+          <h1>How can I help with your code?</h1>
+          <p>Index a GitHub repository on the left, then paste any traceback or error below.</p>
+          <div class="welcome-steps">
+            <div class="step"><span class="step-num">1</span>Paste a repo URL and index it</div>
+            <div class="step"><span class="step-num">2</span>Paste the traceback / error</div>
+            <div class="step"><span class="step-num">3</span>Read the retrieved chunk, Gemini fix &amp; Groq verdict</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="composer">
+          <textarea id="tracebackInput" rows="1" spellcheck="false"
+                    placeholder="Paste a traceback or error message..."></textarea>
+          <button id="sendBtn" class="send-btn" title="Send" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg>
+          </button>
+        </div>
+        <div class="composer-note">Retrieval runs on your indexed repo. Gemini writes the fix, Groq judges it.</div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
